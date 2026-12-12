@@ -19,8 +19,10 @@
 </div>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 終端預覽" width="100%" />
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/.github/assets/session-demo.gif" alt="Agy Lens HUD 在程式碼審查時從已載入的數量切換到本次對話使用的工具。" width="100%" />
 </p>
+
+**Loaded** 顯示已載入的數量。在這個程式碼審查範例中，**Active** 顯示本次對話使用的 `code-review` 技能和 `git` MCP 伺服器。
 
 ---
 
@@ -52,6 +54,10 @@ sh ~/.gemini/config/plugins/agy-lens-hud/install.sh
 ---
 
 ## 核心特色與進度條速查
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 終端預覽" width="100%" />
+</p>
 
 | 功能 | 說明 |
 | :--- | :--- |

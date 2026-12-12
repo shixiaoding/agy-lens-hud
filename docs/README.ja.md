@@ -19,8 +19,10 @@
 </div>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 ターミナルプレビュー" width="100%" />
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/.github/assets/session-demo.gif" alt="コードレビュー中に Agy Lens HUD の表示が読み込み済みの件数から使用したツール名に切り替わる様子。" width="100%" />
 </p>
+
+**Loaded** には読み込み済みの件数が表示されます。このコードレビューの例では、**Active** に実際に使われたスキル `code-review` と MCP サーバー `git` が表示されます。
 
 ---
 
@@ -52,6 +54,10 @@ sh ~/.gemini/config/plugins/agy-lens-hud/install.sh
 ---
 
 ## 主な特徴とゲージ一覧
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 ターミナルプレビュー" width="100%" />
+</p>
 
 | 機能 | 概要 |
 | :--- | :--- |

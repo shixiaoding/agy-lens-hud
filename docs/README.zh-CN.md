@@ -19,8 +19,10 @@
 </div>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 终端预览：冷暖高对比主题、5 种进度条样式、静默预警与简洁模式" width="100%" />
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/.github/assets/session-demo.gif" alt="Agy Lens HUD 在代码审查时从已加载数量切换到本次会话用过的工具。" width="100%" />
 </p>
+
+**Loaded** 显示已加载的数量。示例中的代码审查开始后，**Active** 显示本次会话用过的 `code-review` 技能和 `git` MCP 服务。
 
 ---
 
@@ -76,6 +78,10 @@ sh ./install.sh            # macOS / Linux
 ---
 
 ## 进度条样式与布局模式速查
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 终端预览：冷暖高对比主题、5 种进度条样式、静默预警与简洁模式" width="100%" />
+</p>
 
 ### 5 种零 Nerd Font 进度条
 

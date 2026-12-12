@@ -19,8 +19,10 @@
 </div>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 터미널 미리보기" width="100%" />
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/.github/assets/session-demo.gif" alt="코드 리뷰 중 Agy Lens HUD가 불러온 항목 수 대신 사용한 도구 이름을 표시하는 모습." width="100%" />
 </p>
+
+**Loaded**는 불러온 항목 수를 보여 줍니다. 이 코드 리뷰 예시에서는 **Active**에 실제로 사용한 `code-review` 스킬과 `git` MCP 서버가 표시됩니다.
 
 ---
 
@@ -52,6 +54,10 @@ sh ~/.gemini/config/plugins/agy-lens-hud/install.sh
 ---
 
 ## 주요 기능 및 게이지 요약
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 터미널 미리보기" width="100%" />
+</p>
 
 | 기능 | 설명 |
 | :--- | :--- |

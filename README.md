@@ -19,8 +19,10 @@
 </div>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 terminal preview showing high-contrast themes, 5 customizable bar styles, silent alerts, and compact mode" width="100%" />
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/.github/assets/session-demo.gif" alt="Agy Lens HUD switches from loaded counts to active tools during a code review." width="100%" />
 </p>
+
+**Loaded** shows what’s available. In this example, **Active** shows the `code-review` skill and the `git` MCP server used during the review.
 
 ---
 
@@ -76,6 +78,10 @@ Built for a natural, low-noise terminal feel—focused on **agent observability*
 ---
 
 ## Meters & Layouts
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/shixiaoding/agy-lens-hud/main/assets/preview.svg" alt="Agy Lens HUD v0.2 terminal preview showing high-contrast themes, 5 customizable bar styles, silent alerts, and compact mode" width="100%" />
+</p>
 
 ### 5 Progress Bar Styles (Zero Nerd Font)
 
