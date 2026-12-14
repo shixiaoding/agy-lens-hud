@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Ensure npm supports OIDC trusted publishing
+        run: |
+          node -e '
+            const { execSync } = require("node:child_process");
+            const ver = execSync("npm -v", { encoding: "utf8" }).trim();
+            const [maj, min, pat] = ver.split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            console.log(`Detected npm ${ver} (OIDC ready: ${ok})`);
+            if (!ok) execSync("npm install -g npm@latest", { stdio: "inherit" });
+          '
+
+      - name: Verify tag matches package.json and plugin.json
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const tag = process.env.TAG_NAME || "";
+            const expected = tag.replace(/^v/, "");
+            const pkgVer = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const pluginVer = JSON.parse(fs.readFileSync("plugin.json", "utf8")).version;
+            if (pkgVer !== expected || pluginVer !== expected) {
+              console.error(`Version mismatch: tag=${tag}, package.json=${pkgVer}, plugin.json=${pluginVer}`);
+              process.exit(1);
+            }
+            console.log(`Verified version ${expected} across tag, package.json, and plugin.json`);
+          '
+
+      - name: Run tests and diagnostics
+        run: |
+          npm test
+          npm run doctor
+
+      - name: Build release archives
+        run: npm run pack:release
+
+      - name: Extract changelog notes
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const ver = (process.env.TAG_NAME || "").replace(/^v/, "");
+            const lines = fs.readFileSync("docs/CHANGELOG.md", "utf8").split(/\r?\n/);
+            const start = lines.findIndex(l => l.startsWith(`## [${ver}]`));
+            if (start >= 0) {
+              let end = lines.findIndex((l, i) => i > start && l.startsWith("## ["));
+              if (end < 0) end = lines.length;
+              const body = lines.slice(start + 1, end).join("\n").trim();
+              if (body) fs.writeFileSync("/tmp/release-notes.md", `${body}\n`, "utf8");
+            }
+          '
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG_NAME already exists; skipping creation."
+          elif [ -s /tmp/release-notes.md ]; then
+            gh release create "$TAG_NAME" \
+              dist/agy-lens-hud-"$TAG_NAME".tar.gz \
+              dist/agy-lens-hud-"$TAG_NAME".zip \
+              dist/agy-lens-hud-"$TAG_NAME".sha256 \
+              --title "$TAG_NAME" \
+              --notes-file /tmp/release-notes.md
+          else
+            gh release create "$TAG_NAME" \
+              dist/agy-lens-hud-"$TAG_NAME".tar.gz \
+              dist/agy-lens-hud-"$TAG_NAME".zip \
+              dist/agy-lens-hud-"$TAG_NAME".sha256 \
+              --title "$TAG_NAME" \
+              --generate-notes
+          fi
+
+      - name: Publish to npm via OIDC Trusted Publishing
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG_NAME#v}"
+          if npm view "agy-lens-hud@${VERSION}" version >/dev/null 2>&1; then
+            echo "agy-lens-hud@${VERSION} is already published on npm; skipping."
+          else
+            npm publish --provenance --access public
+          fi

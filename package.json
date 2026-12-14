@@ -7,7 +7,7 @@
   "author": "shixiaoding <oliver.shi93@qq.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shixiaoding/agy-lens-hud.git"
+    "url": "git+https://github.com/shixiaoding/agy-lens-hud.git"
   },
   "homepage": "https://github.com/shixiaoding/agy-lens-hud#readme",
   "bugs": {
@@ -21,8 +21,8 @@
     "access": "public"
   },
   "bin": {
-    "agy-lens-hud": "./bin/agy-lens-hud.mjs",
-    "agy-lens": "./bin/agy-lens-hud.mjs"
+    "agy-lens-hud": "bin/agy-lens-hud.mjs",
+    "agy-lens": "bin/agy-lens-hud.mjs"
   },
   "files": [
     "plugin.json",
