@@ -2,6 +2,14 @@
 
 All notable changes to **Agy Lens HUD** are documented in this file.
 
+## [0.2.1] - 2026-12-14
+
+### Fixed
+- **Antigravity CLI turn latency & `tok/s` fallback (`showPerf`)**: compute turn latency and output `tok/s` from `transcript.jsonl` (`PLANNER_RESPONSE` → latest trailing `GENERIC` timestamp for tool steps, or file `mtimeMs` for final answers) when `payload.cost.total_api_duration_ms` is absent — zero SQLite reads, with sanity bounds (`2s–600s`, `≥50` tokens, `≤5000 t/s`) and full `cost.total_api_duration_ms` precedence when present. Thanks to [@lunetics](https://github.com/lunetics) ([#1](https://github.com/shixiaoding/agy-lens-hud/pull/1))!
+
+### Documentation
+- Added the Agy Lens HUD session demo preview across all five READMEs (`README.md` and `docs/README.*.md`).
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
