@@ -193,7 +193,7 @@ agy-lens config reset   # 一键恢复默认配置
 
 - **零网络、零遥测**：只读取 `agy` 通过 `stdin` 下发的 JSON、本地技能/插件/MCP 目录、`.git/HEAD` 以及当前会话 `transcript.jsonl` 的增量字节。
 - **不碰 `conversations/*.db`**：彻底避免 SQLite `-shm` 共享锁干扰和跨版本表结构失效。
-- **原子缓存 & 多会话隔离**：采用临时文件原子写入与按会话 ID 隔离的遥测缓存，多终端分屏互不干扰。
+- **私有原子缓存 & 多会话隔离**：运行时缓存、Node 路径缓存与调试日志均存放在 `~/.gemini/antigravity-cli/agy-lens-hud/.cache/`（目录 `0700` / 文件 `0600`，校验文件属主并拒绝符号链接），配合临时文件原子写入与按会话 ID 隔离的遥测缓存，多终端分屏与多用户环境互不干扰。
 - **永不触发 30 次失败自动禁用**：所有渲染段独立 `try/catch`，正常刷新永远返回 `exit 0`。
 
 <details>
@@ -203,7 +203,7 @@ agy-lens config reset   # 一键恢复默认配置
 - **状态栏不显示**：运行 `agy-lens doctor`（或 `~/.gemini/antigravity-cli/agy-lens-hud/hooks/status-line.sh doctor`）检查 Node 探测与 `settings.json`。如需指定 Node 路径，设置 `AGY_LENS_HUD_NODE=/path/to/node`。
 - **刚启动几秒后额度才出现**：正常现象，`agy` 首帧渲染早于后台拉取额度，下一帧会自动补齐。
 - **图标显示方块**：默认 `unicode` 不依赖 Nerd Font；如切换到 `icons nerd` 但终端未装 Nerd Font，改回 `agy-lens icons unicode` 或 `agy-lens icons plain` 即可。
-- **调试原始 JSON 载荷**：运行 `AGY_LENS_HUD_DEBUG=1 agy` 会写入 `/tmp/agy-lens-hud-debug.jsonl`。
+- **调试原始 JSON 载荷**：运行 `AGY_LENS_HUD_DEBUG=1 agy` 会写入 `~/.gemini/antigravity-cli/agy-lens-hud/.cache/debug.jsonl`（可通过 `AGY_LENS_HUD_DEBUG_FILE` 自定义）。
 
 ### 一键干净卸载
 ```sh

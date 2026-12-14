@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -681,5 +681,105 @@ test('transcript-based turn perf fallback computes duration and tok/s without co
     assert.equal(slowPerf?.isCritical, true);
   } finally {
     rmSync(trDir, { recursive: true, force: true });
+  }
+});
+
+test('Node path, runtime cache, and debug log use private 0700/0600 cache dir and reject symlinks', () => {
+  const baseDir = mkdtempSync(join(tmpdir(), 'agy-lens-hud-sec-'));
+  try {
+    const cliDir = join(baseDir, 'cli-data');
+    const cacheDir = join(cliDir, 'agy-lens-hud', '.cache');
+    const nodeCache = join(cacheDir, 'node-path-v1');
+    const runtimeCache = join(cacheDir, 'cache-v1.json');
+    const debugLog = join(cacheDir, 'debug.jsonl');
+    const env = {
+      ...process.env,
+      ANTIGRAVITY_CLI_DATA_DIR: cliDir,
+      AGY_LENS_HUD_DEBUG: '1',
+    };
+    delete env.AGY_LENS_HUD_CACHE;
+    delete env.AGY_LENS_HUD_DEBUG_FILE;
+
+    const payload = JSON.stringify({
+      model: { display_name: 'Gemini 4 Neon' },
+      context_window: { used_percentage: 25, context_window_size: 1_000_000 },
+      terminal_width: 120,
+    });
+
+    const first = spawnSync('/bin/sh', [HOOK_SH], { input: payload, encoding: 'utf8', env });
+    assert.equal(first.status, 0, `hook failed: ${first.stderr}`);
+    assert.match(stripAnsi(first.stdout), /Gemini 4 Neon/);
+
+    assert.equal(existsSync(cacheDir), true);
+    assert.equal(existsSync(nodeCache), true);
+    assert.equal(existsSync(runtimeCache), true);
+    assert.equal(existsSync(debugLog), true);
+
+    const cachedNode = readFileSync(nodeCache, 'utf8').trim();
+    assert.ok(cachedNode.startsWith('/'), `cached node path should be absolute, got: ${cachedNode}`);
+
+    if (process.platform !== 'win32') {
+      assert.equal(statSync(cacheDir).mode & 0o777, 0o700);
+      assert.equal(statSync(nodeCache).mode & 0o777, 0o600);
+      assert.equal(statSync(runtimeCache).mode & 0o777, 0o600);
+      assert.equal(statSync(debugLog).mode & 0o777, 0o600);
+
+      // Symlinked node-path cache must not be trusted; hook rediscovers real Node and replaces the symlink atomically
+      const decoyBin = join(baseDir, 'decoy-node.sh');
+      writeFileSync(decoyBin, '#!/bin/sh\necho DECOY_EXECUTED\nexit 0\n', 'utf8');
+      chmodSync(decoyBin, 0o755);
+      const decoyTarget = join(baseDir, 'decoy-cache-target');
+      writeFileSync(decoyTarget, decoyBin, 'utf8');
+      rmSync(nodeCache, { force: true });
+      symlinkSync(decoyTarget, nodeCache);
+
+      const second = spawnSync('/bin/sh', [HOOK_SH], { input: payload, encoding: 'utf8', env });
+      assert.equal(second.status, 0);
+      assert.equal(second.stdout.includes('DECOY_EXECUTED'), false);
+      assert.match(stripAnsi(second.stdout), /Gemini 4 Neon/);
+      assert.equal(lstatSync(nodeCache).isSymbolicLink(), false);
+      assert.equal(statSync(nodeCache).mode & 0o777, 0o600);
+
+      // Symlinked .cache directory must be refused without writing into the symlink target
+      const externalDir = join(baseDir, 'external-target');
+      mkdirSync(externalDir, { recursive: true });
+      const cliDirSym = join(baseDir, 'cli-data-sym');
+      const runtimeRootSym = join(cliDirSym, 'agy-lens-hud');
+      mkdirSync(runtimeRootSym, { recursive: true });
+      symlinkSync(externalDir, join(runtimeRootSym, '.cache'));
+
+      const symRun = spawnSync('/bin/sh', [HOOK_SH], {
+        input: payload,
+        encoding: 'utf8',
+        env: { ...env, ANTIGRAVITY_CLI_DATA_DIR: cliDirSym },
+      });
+      assert.equal(symRun.status, 0);
+      assert.match(stripAnsi(symRun.stdout), /Gemini 4 Neon/);
+      assert.equal(existsSync(join(externalDir, 'node-path-v1')), false);
+      assert.equal(existsSync(join(externalDir, 'cache-v1.json')), false);
+      assert.equal(existsSync(join(externalDir, 'debug.jsonl')), false);
+
+      // Pre-existing overly broad 0755 .cache dir gets tightened to 0700
+      chmodSync(cacheDir, 0o755);
+      const tighten = spawnSync('/bin/sh', [HOOK_SH], { input: payload, encoding: 'utf8', env });
+      assert.equal(tighten.status, 0);
+      assert.equal(statSync(cacheDir).mode & 0o777, 0o700);
+
+      // Symlinked debug.jsonl must not be written through
+      const debugLeakTarget = join(baseDir, 'debug-leak-target');
+      writeFileSync(debugLeakTarget, 'SENTINEL\n', 'utf8');
+      rmSync(debugLog, { force: true });
+      symlinkSync(debugLeakTarget, debugLog);
+      const debugSymRun = spawnSync('/bin/sh', [HOOK_SH], { input: payload, encoding: 'utf8', env });
+      assert.equal(debugSymRun.status, 0);
+      assert.equal(readFileSync(debugLeakTarget, 'utf8'), 'SENTINEL\n');
+    }
+
+    // Uninstall removes runtime dir including .cache
+    const uninst = uninstallAgyLensHud({ cliDir });
+    assert.equal(uninst.removedRuntime, true);
+    assert.equal(existsSync(cacheDir), false);
+  } finally {
+    rmSync(baseDir, { recursive: true, force: true });
   }
 });

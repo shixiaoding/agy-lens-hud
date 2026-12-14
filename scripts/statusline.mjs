@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, readFileSync, realpathSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   DEBUG_LOG_PATH,
   DEFAULT_CONFIG,
+  ensurePrivateCacheDir,
   normalizeBarGap,
   normalizeBarSize,
   normalizeBarStyle,
@@ -319,6 +320,25 @@ function handleCliSubcommand(argv) {
   return false;
 }
 
+function appendDebugLog(payload) {
+  try {
+    if (!ensurePrivateCacheDir(DEBUG_LOG_PATH)) return;
+    try {
+      const st = lstatSync(DEBUG_LOG_PATH);
+      if (!st.isFile()) return;
+      if (typeof process.getuid === 'function' && st.uid !== process.getuid()) return;
+    } catch (err) {
+      if (err?.code !== 'ENOENT') return;
+    }
+    appendFileSync(DEBUG_LOG_PATH, `${JSON.stringify({ ts: new Date().toISOString(), payload })}\n`, { encoding: 'utf8', mode: 0o600 });
+    if (process.platform !== 'win32') {
+      try {
+        chmodSync(DEBUG_LOG_PATH, 0o600);
+      } catch {}
+    }
+  } catch {}
+}
+
 function main() {
   if (handleCliSubcommand(process.argv)) return;
 
@@ -339,9 +359,7 @@ function main() {
   }
 
   if (process.env.AGY_LENS_HUD_DEBUG === '1' || process.env.AGY_LENS_DEBUG === '1' || process.env.AGY_STATUSLINE_DEBUG === '1') {
-    try {
-      appendFileSync(DEBUG_LOG_PATH, `${JSON.stringify({ ts: new Date().toISOString(), payload })}\n`, 'utf8');
-    } catch {}
+    appendDebugLog(payload);
   }
 
   const cfg = resolveConfig();

@@ -1,6 +1,6 @@
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, lstatSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { CACHE_PATH, CLI_DIR, CONFIG_DIR, HOME, readJsonSafe } from './config.mjs';
+import { CACHE_PATH, CLI_DIR, CONFIG_DIR, ensurePrivateCacheDir, HOME, readJsonSafe } from './config.mjs';
 
 export function shortenMcpName(name) {
   return String(name || '')
@@ -10,19 +10,39 @@ export function shortenMcpName(name) {
 }
 
 export function loadCache() {
+  try {
+    const st = lstatSync(CACHE_PATH);
+    if (!st.isFile()) return {};
+    if (typeof process.getuid === 'function' && st.uid !== process.getuid()) return {};
+  } catch {
+    return {};
+  }
   return readJsonSafe(CACHE_PATH, {}) || {};
 }
 
 export function saveCache(cache) {
+  let tmpPath = '';
   try {
     const keys = Object.keys(cache).filter(k => k !== 'quotaBurn' && k !== 'turnPerfBySession');
     if (keys.length > 24) {
       for (const k of keys.slice(0, keys.length - 24)) delete cache[k];
     }
-    const tmpPath = `${CACHE_PATH}.${process.pid}.tmp`;
-    writeFileSync(tmpPath, JSON.stringify(cache), 'utf8');
+    if (!ensurePrivateCacheDir(CACHE_PATH)) return;
+    tmpPath = `${CACHE_PATH}.${process.pid}.${Date.now()}.tmp`;
+    writeFileSync(tmpPath, JSON.stringify(cache), { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    if (process.platform !== 'win32') {
+      try {
+        chmodSync(tmpPath, 0o600);
+      } catch {}
+    }
     renameSync(tmpPath, CACHE_PATH);
-  } catch {}
+  } catch {
+    if (tmpPath) {
+      try {
+        unlinkSync(tmpPath);
+      } catch {}
+    }
+  }
 }
 
 export function readGitInfo(dirPath) {

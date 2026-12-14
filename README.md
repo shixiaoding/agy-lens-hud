@@ -193,7 +193,7 @@ Complete default `~/.gemini/antigravity-cli/agy-lens-hud.json`:
 
 - **Zero network requests & zero telemetry**: Reads only `stdin` JSON from `agy`, local skill/plugin/MCP directory metadata, `.git/HEAD`, and incremental byte offsets of the current session's `transcript.jsonl`.
 - **Never touches `conversations/*.db`**: Avoids SQLite `-shm`/`-wal` lock contention and cross-version schema breakage.
-- **Atomic cache & per-session isolation**: Cache writes use temp-file rename and per-session perf buckets so split panes never overwrite each other.
+- **Private atomic cache & per-session isolation**: Runtime, Node-path, and debug caches live under `~/.gemini/antigravity-cli/agy-lens-hud/.cache/` (`0700` dir / `0600` files, symlink- and owner-checked) with temp-file rename and per-session perf buckets so split panes and local users never interfere.
 - **Never triggers `agy`'s 30-error auto-disable**: Every section is isolated in `try/catch` and normal ticks always exit `0`.
 
 <details>
@@ -203,7 +203,7 @@ Complete default `~/.gemini/antigravity-cli/agy-lens-hud.json`:
 - **Statusline stays blank**: Run `agy-lens doctor` (or `~/.gemini/antigravity-cli/agy-lens-hud/hooks/status-line.sh doctor`) to verify Node discovery and `settings.json`. Set `AGY_LENS_HUD_NODE=/path/to/node` for a custom Node binary.
 - **Quota appears a few seconds after launch**: Expected—`agy` renders frame 1 before its background quota fetch completes, then pushes `.quota` on the next refresh.
 - **Icons show as boxes**: Default `unicode` mode avoids Nerd Font PUA glyphs. If you switched to `icons nerd` without a Nerd Font, run `agy-lens icons unicode` or `agy-lens icons plain`.
-- **Inspect raw `agy` payload**: Run `AGY_LENS_HUD_DEBUG=1 agy` to log payloads to `/tmp/agy-lens-hud-debug.jsonl`.
+- **Inspect raw `agy` payload**: Run `AGY_LENS_HUD_DEBUG=1 agy` to log payloads to `~/.gemini/antigravity-cli/agy-lens-hud/.cache/debug.jsonl` (override with `AGY_LENS_HUD_DEBUG_FILE`).
 
 ### Clean Uninstall
 ```sh

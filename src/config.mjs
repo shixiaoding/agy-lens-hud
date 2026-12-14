@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { normalizeLang } from './i18n.mjs';
 import { THEME_HEX } from './themes.mjs';
 
@@ -13,8 +13,31 @@ export const LEGACY_CONFIG_PATHS = [
   join(CLI_DIR, 'agy-lens.json'),
   join(CLI_DIR, 'statusline-config.json'),
 ];
-export const CACHE_PATH = process.env.AGY_LENS_HUD_CACHE || join(tmpdir(), 'agy-lens-hud-cache-v1.json');
-export const DEBUG_LOG_PATH = process.env.AGY_LENS_HUD_DEBUG_FILE || join(tmpdir(), 'agy-lens-hud-debug.jsonl');
+export const CACHE_DIR = join(CLI_DIR, 'agy-lens-hud', '.cache');
+export const CACHE_PATH = process.env.AGY_LENS_HUD_CACHE || join(CACHE_DIR, 'cache-v1.json');
+export const DEBUG_LOG_PATH = process.env.AGY_LENS_HUD_DEBUG_FILE || join(CACHE_DIR, 'debug.jsonl');
+
+export function ensurePrivateCacheDir(targetPath) {
+  const dir = dirname(targetPath);
+  if (resolve(dir) === resolve(CACHE_DIR)) {
+    try {
+      const st = lstatSync(dir);
+      if (!st.isDirectory()) return false;
+      if (typeof process.getuid === 'function' && st.uid !== process.getuid()) return false;
+    } catch (err) {
+      if (err?.code !== 'ENOENT') return false;
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+    }
+    if (process.platform !== 'win32') {
+      try {
+        chmodSync(dir, 0o700);
+      } catch {}
+    }
+    return true;
+  }
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return true;
+}
 
 export const DEFAULT_CONFIG = {
   mode: 'full',

@@ -4,7 +4,41 @@ set -eu
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 PLUGIN_ROOT=$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)
 ENTRY="$PLUGIN_ROOT/scripts/statusline.mjs"
-NODE_CACHE="${TMPDIR:-/tmp}/agy-lens-hud-node-path-v1"
+CLI_DIR="${ANTIGRAVITY_CLI_DATA_DIR:-${HOME:+$HOME/.gemini/antigravity-cli}}"
+CACHE_DIR="${CLI_DIR:+$CLI_DIR/agy-lens-hud/.cache}"
+NODE_CACHE="${CACHE_DIR:+$CACHE_DIR/node-path-v1}"
+
+is_safe_cache_dir() {
+  [ -n "$CACHE_DIR" ] && [ -d "$CACHE_DIR" ] && [ ! -L "$CACHE_DIR" ] && [ -O "$CACHE_DIR" ]
+}
+
+read_node_cache() {
+  is_safe_cache_dir || return 1
+  [ -n "$NODE_CACHE" ] && [ -f "$NODE_CACHE" ] && [ ! -L "$NODE_CACHE" ] && [ -O "$NODE_CACHE" ] || return 1
+  cached=$(cat "$NODE_CACHE" 2>/dev/null || true)
+  case "$cached" in
+    /*) [ -x "$cached" ] || return 1 ;;
+    *) return 1 ;;
+  esac
+  printf '%s' "$cached"
+}
+
+write_node_cache() {
+  [ -n "$CACHE_DIR" ] && [ -n "$NODE_CACHE" ] || return 0
+  (
+    umask 077
+    [ ! -L "$CACHE_DIR" ] || exit 0
+    mkdir -p "$CACHE_DIR" 2>/dev/null || exit 0
+    is_safe_cache_dir || exit 0
+    chmod 700 "$CACHE_DIR" 2>/dev/null || true
+    tmp_cache="$NODE_CACHE.$$.tmp"
+    rm -f "$tmp_cache" 2>/dev/null || true
+    set -C
+    printf '%s' "$1" > "$tmp_cache" 2>/dev/null || exit 0
+    chmod 600 "$tmp_cache" 2>/dev/null || true
+    mv -f "$tmp_cache" "$NODE_CACHE" 2>/dev/null || rm -f "$tmp_cache" 2>/dev/null || true
+  ) 2>/dev/null || true
+}
 
 check_node() {
   candidate="$1"
@@ -25,18 +59,15 @@ find_node() {
     return 0
   fi
 
-  if [ -f "$NODE_CACHE" ]; then
-    cached=$(cat "$NODE_CACHE" 2>/dev/null || true)
-    if [ -n "$cached" ] && [ -x "$cached" ]; then
-      printf '%s' "$cached"
-      return 0
-    fi
+  if cached=$(read_node_cache); then
+    printf '%s' "$cached"
+    return 0
   fi
 
   if command -v node >/dev/null 2>&1; then
     p=$(command -v node)
     if check_node "$p"; then
-      printf '%s' "$p" > "$NODE_CACHE" 2>/dev/null || true
+      write_node_cache "$p"
       printf '%s' "$p"
       return 0
     fi
@@ -54,7 +85,7 @@ find_node() {
     "$HOME/.local/bin/node" \
     "/usr/bin/node"; do
     if check_node "$candidate"; then
-      printf '%s' "$candidate" > "$NODE_CACHE" 2>/dev/null || true
+      write_node_cache "$candidate"
       printf '%s' "$candidate"
       return 0
     fi
@@ -63,7 +94,7 @@ find_node() {
   if [ -d "$HOME/.nvm/versions/node" ]; then
     for candidate in $(ls -1d "$HOME/.nvm/versions/node"/*/bin/node 2>/dev/null | sort -Vr); do
       if check_node "$candidate"; then
-        printf '%s' "$candidate" > "$NODE_CACHE" 2>/dev/null || true
+        write_node_cache "$candidate"
         printf '%s' "$candidate"
         return 0
       fi
@@ -75,7 +106,7 @@ find_node() {
     *) agy_node="${ANTIGRAVITY_USER_DATA_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/Antigravity}/bin/agy-node" ;;
   esac
   if check_node "$agy_node"; then
-    printf '%s' "$agy_node" > "$NODE_CACHE" 2>/dev/null || true
+    write_node_cache "$agy_node"
     printf '%s' "$agy_node"
     return 0
   fi
