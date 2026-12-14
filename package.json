@@ -1,6 +1,6 @@
 {
   "name": "agy-lens-hud",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Zero-dependency Antigravity CLI HUD for context, skills, MCP, rules observability, 5 customizable progress bar styles, 4 high-contrast TrueColor themes, 5-language auto-detection, and optional perf telemetry.",
   "type": "module",
   "license": "MIT",

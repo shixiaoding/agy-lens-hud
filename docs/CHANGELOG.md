@@ -2,6 +2,12 @@
 
 All notable changes to **Agy Lens HUD** are documented in this file.
 
+## [0.2.2] - 2026-12-14
+
+### Security
+- **Private `0700`/`0600` cache directory**: moved the Node discovery cache (`node-path-v1`), runtime cache (`cache-v1.json`), and opt-in debug log (`debug.jsonl`) out of shared `/tmp` into `~/.gemini/antigravity-cli/agy-lens-hud/.cache/` (respecting `ANTIGRAVITY_CLI_DATA_DIR`), automatically removed on `uninstall`.
+- **Owner & symlink hardening**: `hooks/status-line.sh`, `loadCache()`, `saveCache()`, and debug logging now verify ownership and reject symlinks, using `umask 077` / `set -C` / `flag: 'wx'` atomic temp-file writes with `0700` directory and `0600` file modes on POSIX systems.
+
 ## [0.2.1] - 2026-12-14
 
 ### Fixed
